@@ -1,0 +1,19 @@
+{
+  "name": "codex-prime-edition",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-03",
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "vars": {
+    "PUBLIC_ORIGIN": "https://scap-mehdi.github.io"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "codex-prime-atelier",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
