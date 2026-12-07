@@ -27,3 +27,11 @@
 - API publique : 200 et 68 fiches ; CORS limité ; routes privées, PATCH anonyme et JWT falsifié : redirections 302 vers Access ; écriture via API publique : 404.
 - D1 après tests : 68 fiches et audit vide. Aucun changement de données effectué. Tests avec de vraies sessions OTP, refus d'une adresse tierce, modification et restauration d'une fiche, contrôle audit et validation humaine restent à réaliser.
 - WORKER_URL du site statique laissé vide jusqu'à validation authentifiée ; aucune fusion main ni modification du site de production.
+
+## 7 décembre 2026 : catalogue dynamique et historique
+
+- Vérification initiale D1 : 68 fiches et une modification de la fiche Aider enregistrée dans audit.
+- Ajout des routes publiques /outils et /outils.js : rendu serveur depuis D1, CSS original, filtres, échappement HTML et validation des liens HTTP(S).
+- Ajout de /edition/historique : contrôle JWT avant lecture SQL, protection Access existante /edition/* inchangée, pagination par 100 entrées, no-store, auteur identifié par sub et valeurs enregistrées après modification (pas de reconstruction des anciennes valeurs).
+- Ajout de liens de navigation et de deux tests unitaires (8/8 réussis). Déploiement Cloudflare 4f6b7c74628941f583fbba53f0d3febf depuis 17dc1327ee0fb8a862219013d02cca8db1f28d22. Base inchangée : 68 fiches, 1 audit.
+- Les premiers tests HTTP des nouvelles routes ont précédé le déploiement (15/17, deux 404 sur le catalogue) ; relance après déploiement. Aucun changement de main ni de politique Access. Test de lecture historique avec session réelle à effectuer par l'utilisateur.

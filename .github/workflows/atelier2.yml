@@ -26,9 +26,7 @@ jobs:
       - run: node --check src/auth.js
       - run: node --check src/ui.js
       - name: Build deployment bundle
-        run: |
-          npx wrangler deploy --dry-run --outdir dist
-          node -e "console.log('CODEX_BUNDLE_BEGIN'+require('fs').readFileSync('dist/index.js').toString('base64')+'CODEX_BUNDLE_END')"
+        run: npx wrangler deploy --dry-run --outdir dist
       - name: Live anonymous security checks
         env:
           BASE: https://codex-prime-edition.scap.workers.dev
