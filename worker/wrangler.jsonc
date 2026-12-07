@@ -6,7 +6,9 @@
   "preview_urls": false,
   "keep_vars": true,
   "vars": {
-    "PUBLIC_ORIGIN": "https://scap-mehdi.github.io"
+    "PUBLIC_ORIGIN": "https://scap-mehdi.github.io",
+    "TEAM_DOMAIN": "https://delicate-silence-620b.cloudflareaccess.com",
+    "POLICY_AUD": "a58c98faf665c75cf2c5603f85135c1d5fb66baa3f11419618071fa90fbf7641"
   },
   "d1_databases": [
     {
