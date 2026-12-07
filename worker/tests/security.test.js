@@ -53,3 +53,21 @@ test('Mutation : CSRF, types, SQL paramétré et audit groupé',async()=>{
  assert.equal(statements[0].params[0],data.description);assert.ok(!statements[0].sql.includes(data.description));
  assert.equal(statements[1].params[0],'editor-id');
 });
+
+test('Catalogue dynamique : échappement, URL sûre et CSP',async()=>{
+ const row={id:1,name:'<script>bad</script>',url:'javascript:alert(1)',category:'Code',source:'Dépôt',description:'<img src=x onerror=alert(1)>',access:'gratuit',verification:'test',updated_at:'2026-12-07'};
+ const DB={prepare:()=>({all:async()=>({results:[row]})})};
+ const h=createHandler();const res=await h.fetch(request('/outils'),{...env,DB});const body=await res.text();
+ assert.equal(res.status,200);assert.ok(body.includes('&lt;script&gt;bad'));assert.ok(body.includes('&lt;img'));assert.ok(!body.includes('href="javascript:'));assert.ok(!body.includes('<img src=x'));
+ assert.ok(res.headers.get('Content-Security-Policy').includes("script-src 'self'"));
+ assert.equal((await h.fetch(request('/outils.js'),env)).status,200);
+});
+test('Historique : authentification, données échappées, pagination et aucune route publique',async()=>{
+ const row={id:1,outil_id:1,name:'Aider',editor:'<script>x</script>',changed_at:'2026-12-07',description:'<img src=x>',access:'test'};
+ let queried=0;const DB={prepare:()=>{queried++;return {all:async()=>({results:[row]})}}};
+ const anonymous=createHandler();for(const path of ['/edition/historique','/edition/historique/','/edition/historique?before=1'])assert.equal((await anonymous.fetch(request(path),{...env,DB})).status,403);
+ assert.equal(queried,0);assert.equal((await anonymous.fetch(request('/historique'),{...env,DB})).status,404);
+ const h=createHandler(async()=>({email:'editor@example.com',sub:'id'}));const r=await h.fetch(request('/edition/historique'),{...env,DB});const body=await r.text();
+ assert.equal(r.status,200);assert.equal(r.headers.get('Cache-Control'),'no-store');assert.ok(body.includes('Aider'));assert.ok(body.includes('&lt;script&gt;'));assert.ok(!body.includes('<img src=x'));
+ assert.equal((await h.fetch(request('/edition/historique?before=bad'),{...env,DB})).status,400);
+});

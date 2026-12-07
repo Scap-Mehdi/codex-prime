@@ -26,7 +26,9 @@ jobs:
       - run: node --check src/auth.js
       - run: node --check src/ui.js
       - name: Build deployment bundle
-        run: npx wrangler deploy --dry-run --outdir dist
+        run: |
+          npx wrangler deploy --dry-run --outdir dist
+          node -e "console.log('CODEX_BUNDLE_BEGIN'+require('fs').readFileSync('dist/index.js').toString('base64')+'CODEX_BUNDLE_END')"
       - name: Live anonymous security checks
         env:
           BASE: https://codex-prime-edition.scap.workers.dev
@@ -67,7 +69,13 @@ jobs:
           check('allowed CORS origin',h.get('Access-Control-Allow-Origin')=='https://scap-mehdi.github.io',status)
           status,h,b=request('/api/outils',headers={'Origin':'https://example.invalid'})
           check('untrusted CORS origin',status==200 and not h.get('Access-Control-Allow-Origin'),status)
-          for path in ['/edition','/edition/','/edition/client.js','/edition/api/outils']:
+          status,h,b=request('/outils')
+          check('public catalog: 68 cards',status==200 and b.count(b'<article data-id=')==68 and b'Outils de vibecoding' in b,status)
+          status,h,b=request('/outils.js')
+          check('public catalog script',status==200 and b'function filter' in b,status)
+          status,h,b=request('/historique')
+          check('no public history',status==404,status)
+          for path in ['/edition','/edition/','/edition/client.js','/edition/api/outils','/edition/historique','/edition/historique/','/edition/historique?before=1']:
               status,h,b=request(path)
               check('anonymous '+path,denied(status,h),status)
           status,h,b=request('/edition/api/outils/1','PATCH',{'Origin':base,'Content-Type':'application/json'},b'{}')

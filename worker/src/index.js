@@ -1,5 +1,6 @@
 import { authenticate } from './auth.js';
 import { page, client } from './ui.js';
+import { catalogPage, catalogClient, historyPage } from './catalog.js';
 const headers = {
  'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff',
  'Referrer-Policy':'no-referrer', 'X-Frame-Options':'DENY',
@@ -21,6 +22,11 @@ export function createHandler(auth = authenticate) {
   const url = new URL(request.url), path = url.pathname, method = request.method;
   try {
    if(path==='/' && method==='GET') return respond('Codex Prime : atelier de contrôle des accès',200,{'Content-Type':'text/plain; charset=utf-8'});
+   if((path==='/outils'||path==='/outils/') && method==='GET') {
+    const {results}=await env.DB.prepare('SELECT '+columns+' FROM outils ORDER BY id').all();
+    return respond(catalogPage(results),200,{'Content-Type':'text/html; charset=utf-8'});
+   }
+   if(path==='/outils.js' && method==='GET') return respond(catalogClient,200,{'Content-Type':'text/javascript; charset=utf-8'});
    if(path==='/api/outils' && method==='GET') {
     const {results}=await env.DB.prepare('SELECT '+columns+' FROM outils ORDER BY id').all();
     const cors=request.headers.get('Origin')===env.PUBLIC_ORIGIN && env.PUBLIC_ORIGIN ? {'Access-Control-Allow-Origin':env.PUBLIC_ORIGIN,'Vary':'Origin'} : {'Vary':'Origin'};
@@ -30,6 +36,15 @@ export function createHandler(auth = authenticate) {
    const identity=await auth(request,env);
    if(!identity) return json({error:'Accès refusé'},403);
    if((path==='/edition'||path==='/edition/') && method==='GET') return respond(page,200,{'Content-Type':'text/html; charset=utf-8'});
+   if((path==='/edition/historique'||path==='/edition/historique/') && method==='GET') {
+    const cursor=url.searchParams.get('before');
+    if(cursor!==null&&(!/^\d{1,15}$/.test(cursor)||Number(cursor)<1))return json({error:'Curseur invalide'},400);
+    const query='SELECT a.id,a.outil_id,o.name,a.editor,a.changed_at,a.description,a.access FROM audit a LEFT JOIN outils o ON o.id=a.outil_id';
+    const statement=cursor===null?env.DB.prepare(query+' ORDER BY a.id DESC LIMIT 101'):env.DB.prepare(query+' WHERE a.id < ? ORDER BY a.id DESC LIMIT 101').bind(Number(cursor));
+    const {results}=await statement.all();
+    const rows=results.slice(0,100), next=results.length>100?rows[99].id:null;
+    return respond(historyPage(rows,next,identity),200,{'Content-Type':'text/html; charset=utf-8'});
+   }
    if(path==='/edition/client.js' && method==='GET') return respond(client,200,{'Content-Type':'text/javascript; charset=utf-8'});
    if(path==='/edition/api/outils' && method==='GET') {
     const {results}=await env.DB.prepare('SELECT '+columns+' FROM outils ORDER BY id').all();
