@@ -71,3 +71,14 @@ test('Historique : authentification, données échappées, pagination et aucune 
  assert.equal(r.status,200);assert.equal(r.headers.get('Cache-Control'),'no-store');assert.ok(body.includes('Aider'));assert.ok(body.includes('&lt;script&gt;'));assert.ok(!body.includes('<img src=x'));
  assert.equal((await h.fetch(request('/edition/historique?before=bad'),{...env,DB})).status,400);
 });
+
+test('Accueil : bouton Connexion par défaut et détection de session protégée',async()=>{
+ const h=createHandler();const r=await h.fetch(request('/'),env);const body=await r.text();
+ assert.equal(r.status,200);assert.ok(body.includes('id="auth-button"'));assert.ok(body.includes('>Connexion</a>'));assert.ok(body.includes('justify-content:flex-end'));assert.ok(body.includes('/accueil.js'));
+ assert.equal((await h.fetch(request('/edition/session'),env)).status,403);
+ assert.equal((await h.fetch(request('/edition/connexion'),env)).status,403);
+ const client=await (await h.fetch(request('/accueil.js'),env)).text();assert.ok(client.includes("button.textContent='Édition'"));assert.ok(client.includes("redirect:'manual'"));
+ const authorized=createHandler(async()=>({email:'editor@example.com',sub:'id'}));
+ const session=await authorized.fetch(request('/edition/session'),env);assert.deepEqual(await session.json(),{authenticated:true});assert.equal(session.headers.get('Cache-Control'),'no-store');
+ const login=await authorized.fetch(request('/edition/connexion'),env);assert.equal(login.status,303);assert.equal(login.headers.get('Location'),'/');
+});

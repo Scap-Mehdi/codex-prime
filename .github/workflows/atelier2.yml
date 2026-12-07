@@ -26,7 +26,9 @@ jobs:
       - run: node --check src/auth.js
       - run: node --check src/ui.js
       - name: Build deployment bundle
-        run: npx wrangler deploy --dry-run --outdir dist
+        run: |
+          npx wrangler deploy --dry-run --outdir dist
+          node -e "console.log('CODEX_BUNDLE_BEGIN'+require('fs').readFileSync('dist/index.js').toString('base64')+'CODEX_BUNDLE_END')"
       - name: Live anonymous security checks
         env:
           BASE: https://codex-prime-edition.scap.workers.dev
@@ -56,7 +58,9 @@ jobs:
           def denied(status, headers):
               return status in (401,403) or (status in (301,302,303,307,308) and headers.get('Location','').startswith('https://delicate-silence-620b.cloudflareaccess.com/'))
           status,h,b=request('/')
-          check('public root',status==200 and b'Codex Prime' in b,status)
+          check('public root: login button',status==200 and b'id="auth-button"' in b and b'>Connexion</a>' in b,status)
+          status,h,b=request('/accueil.js')
+          check('public session script',status==200 and b'/edition/session' in b,status)
           status,h,b=request('/api/outils',headers={'Origin':'https://scap-mehdi.github.io'})
           try:
               rows=json.loads(b)
@@ -73,7 +77,7 @@ jobs:
           check('public catalog script',status==200 and b'function filter' in b,status)
           status,h,b=request('/historique')
           check('no public history',status==404,status)
-          for path in ['/edition','/edition/','/edition/client.js','/edition/api/outils','/edition/historique','/edition/historique/','/edition/historique?before=1']:
+          for path in ['/edition','/edition/','/edition/client.js','/edition/api/outils','/edition/historique','/edition/historique/','/edition/historique?before=1','/edition/session','/edition/connexion']:
               status,h,b=request(path)
               check('anonymous '+path,denied(status,h),status)
           status,h,b=request('/edition/api/outils/1','PATCH',{'Origin':base,'Content-Type':'application/json'},b'{}')

@@ -1,6 +1,7 @@
 import { authenticate } from './auth.js';
 import { page, client } from './ui.js';
 import { catalogPage, catalogClient, historyPage } from './catalog.js';
+import { homePage, homeClient } from './home.js';
 const headers = {
  'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff',
  'Referrer-Policy':'no-referrer', 'X-Frame-Options':'DENY',
@@ -21,7 +22,8 @@ export function createHandler(auth = authenticate) {
  return {async fetch(request,env) {
   const url = new URL(request.url), path = url.pathname, method = request.method;
   try {
-   if(path==='/' && method==='GET') return respond('Codex Prime : atelier de contrôle des accès',200,{'Content-Type':'text/plain; charset=utf-8'});
+   if((path==='/'||path==='/index.html') && method==='GET') return respond(homePage,200,{'Content-Type':'text/html; charset=utf-8'});
+   if(path==='/accueil.js' && method==='GET') return respond(homeClient,200,{'Content-Type':'text/javascript; charset=utf-8'});
    if((path==='/outils'||path==='/outils/') && method==='GET') {
     const {results}=await env.DB.prepare('SELECT '+columns+' FROM outils ORDER BY id').all();
     return respond(catalogPage(results),200,{'Content-Type':'text/html; charset=utf-8'});
@@ -35,6 +37,8 @@ export function createHandler(auth = authenticate) {
    if(path!=='/edition' && !path.startsWith('/edition/')) return json({error:'Introuvable'},404);
    const identity=await auth(request,env);
    if(!identity) return json({error:'Accès refusé'},403);
+   if(path==='/edition/session' && method==='GET') return json({authenticated:true});
+   if(path==='/edition/connexion' && method==='GET') return respond(null,303,{'Location':'/'});
    if((path==='/edition'||path==='/edition/') && method==='GET') return respond(page,200,{'Content-Type':'text/html; charset=utf-8'});
    if((path==='/edition/historique'||path==='/edition/historique/') && method==='GET') {
     const cursor=url.searchParams.get('before');
