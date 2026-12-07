@@ -35,3 +35,9 @@
 - Ajout de /edition/historique : contrôle JWT avant lecture SQL, protection Access existante /edition/* inchangée, pagination par 100 entrées, no-store, auteur identifié par sub et valeurs enregistrées après modification (pas de reconstruction des anciennes valeurs).
 - Ajout de liens de navigation et de deux tests unitaires (8/8 réussis). Déploiement Cloudflare 4f6b7c74628941f583fbba53f0d3febf depuis 17dc1327ee0fb8a862219013d02cca8db1f28d22. Base inchangée : 68 fiches, 1 audit.
 - Les premiers tests HTTP des nouvelles routes ont précédé le déploiement (15/17, deux 404 sur le catalogue) ; relance après déploiement. Aucun changement de main ni de politique Access. Test de lecture historique avec session réelle à effectuer par l'utilisateur.
+
+## 7 décembre 2026 : accueil catalogue et navigation de session
+
+- La racine du Worker, /index.html et /outils servent directement le catalogue D1. Navigation à droite : Connexion par défaut, Édition et Déconnexion après validation de /edition/session. Déconnexion native Cloudflare Access. Aucun jeton stocké dans le JavaScript.
+- Connexion protégée /edition/connexion redirige vers la racine après authentification. Session vérifiée au chargement, retour sur page et changement de visibilité. Routes privées et politique Access conservées.
+- Déploiement d10d8666c3b84b9fafee7c997716c778 depuis 6633f770126f5fe0c89401e018861534f6dc9a1e ; 9/9 tests unitaires. Tests HTTP relancés après déploiement. Validation réelle de connexion et déconnexion par l'utilisateur nécessaire.
