@@ -58,9 +58,9 @@ jobs:
           def denied(status, headers):
               return status in (401,403) or (status in (301,302,303,307,308) and headers.get('Location','').startswith('https://delicate-silence-620b.cloudflareaccess.com/'))
           status,h,b=request('/')
-          check('public root: login button',status==200 and b'id="auth-button"' in b and b'>Connexion</a>' in b,status)
-          status,h,b=request('/accueil.js')
-          check('public session script',status==200 and b'/edition/session' in b,status)
+          check('public root: catalog and login button',status==200 and b'id="auth-button"' in b and b'>Connexion</a>' in b and b'id="logout-button"' in b and b.count(b'<article data-id=')==68,status)
+          status,h,b=request('/outils.js')
+          check('public session script',status==200 and b'/edition/session' in b and b'logout.hidden=false' in b,status)
           status,h,b=request('/api/outils',headers={'Origin':'https://scap-mehdi.github.io'})
           try:
               rows=json.loads(b)

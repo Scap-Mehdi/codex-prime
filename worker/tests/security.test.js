@@ -73,11 +73,12 @@ test('Historique : authentification, données échappées, pagination et aucune 
 });
 
 test('Accueil : bouton Connexion par défaut et détection de session protégée',async()=>{
- const h=createHandler();const r=await h.fetch(request('/'),env);const body=await r.text();
- assert.equal(r.status,200);assert.ok(body.includes('id="auth-button"'));assert.ok(body.includes('>Connexion</a>'));assert.ok(body.includes('justify-content:flex-end'));assert.ok(body.includes('/accueil.js'));
+ const DB={prepare:()=>({all:async()=>({results:[{id:1,name:'Aider',url:'https://example.com',category:'Code',source:'Dépôt'}]})})};
+ const h=createHandler();const r=await h.fetch(request('/'),{...env,DB});const body=await r.text();
+ assert.equal(r.status,200);assert.ok(body.includes('id="auth-button"'));assert.ok(body.includes('>Connexion</a>'));assert.ok(body.includes('justify-content:flex-end'));assert.ok(body.includes('/outils.js'));assert.ok(body.includes('Aider'));assert.ok(body.includes('id="logout-button"'));assert.ok(body.includes('href="/cdn-cgi/access/logout" hidden'));assert.ok(body.includes('>Déconnexion</a>'));
  assert.equal((await h.fetch(request('/edition/session'),env)).status,403);
  assert.equal((await h.fetch(request('/edition/connexion'),env)).status,403);
- const client=await (await h.fetch(request('/accueil.js'),env)).text();assert.ok(client.includes("button.textContent='Édition'"));assert.ok(client.includes("redirect:'manual'"));
+ const client=await (await h.fetch(request('/outils.js'),env)).text();assert.ok(client.includes("button.textContent='Édition'"));assert.ok(client.includes("redirect:'manual'"));assert.ok(client.includes('logout.hidden=false'));assert.ok(client.includes('logout.hidden=true'));
  const authorized=createHandler(async()=>({email:'editor@example.com',sub:'id'}));
  const session=await authorized.fetch(request('/edition/session'),env);assert.deepEqual(await session.json(),{authenticated:true});assert.equal(session.headers.get('Cache-Control'),'no-store');
  const login=await authorized.fetch(request('/edition/connexion'),env);assert.equal(login.status,303);assert.equal(login.headers.get('Location'),'/');

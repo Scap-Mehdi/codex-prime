@@ -1,7 +1,6 @@
 import { authenticate } from './auth.js';
 import { page, client } from './ui.js';
 import { catalogPage, catalogClient, historyPage } from './catalog.js';
-import { homePage, homeClient } from './home.js';
 const headers = {
  'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff',
  'Referrer-Policy':'no-referrer', 'X-Frame-Options':'DENY',
@@ -22,13 +21,11 @@ export function createHandler(auth = authenticate) {
  return {async fetch(request,env) {
   const url = new URL(request.url), path = url.pathname, method = request.method;
   try {
-   if((path==='/'||path==='/index.html') && method==='GET') return respond(homePage,200,{'Content-Type':'text/html; charset=utf-8'});
-   if(path==='/accueil.js' && method==='GET') return respond(homeClient,200,{'Content-Type':'text/javascript; charset=utf-8'});
-   if((path==='/outils'||path==='/outils/') && method==='GET') {
+   if((path==='/'||path==='/index.html'||path==='/outils'||path==='/outils/') && method==='GET') {
     const {results}=await env.DB.prepare('SELECT '+columns+' FROM outils ORDER BY id').all();
     return respond(catalogPage(results),200,{'Content-Type':'text/html; charset=utf-8'});
    }
-   if(path==='/outils.js' && method==='GET') return respond(catalogClient,200,{'Content-Type':'text/javascript; charset=utf-8'});
+   if((path==='/outils.js'||path==='/accueil.js') && method==='GET') return respond(catalogClient,200,{'Content-Type':'text/javascript; charset=utf-8'});
    if(path==='/api/outils' && method==='GET') {
     const {results}=await env.DB.prepare('SELECT '+columns+' FROM outils ORDER BY id').all();
     const cors=request.headers.get('Origin')===env.PUBLIC_ORIGIN && env.PUBLIC_ORIGIN ? {'Access-Control-Allow-Origin':env.PUBLIC_ORIGIN,'Vary':'Origin'} : {'Vary':'Origin'};
