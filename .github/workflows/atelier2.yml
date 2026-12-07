@@ -26,6 +26,53 @@ jobs:
       - run: node --check src/auth.js
       - run: node --check src/ui.js
       - name: Build deployment bundle
+        run: npx wrangler deploy --dry-run --outdir dist
+      - name: Live anonymous security checks
+        env:
+          BASE: https://codex-prime-edition.scap.workers.dev
         run: |
-          npx wrangler deploy --dry-run --outdir dist
-          node -e "console.log('CODEX_BUNDLE_BEGIN'+require('fs').readFileSync('dist/index.js').toString('base64')+'CODEX_BUNDLE_END')"
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          opener=urllib.request.build_opener(NoRedirect)
+          base=os.environ['BASE']
+          def request(path, method='GET', headers=None, data=None):
+              req=urllib.request.Request(base+path, data=data, headers=headers or {}, method=method)
+              try:
+                  res=opener.open(req, timeout=20)
+              except urllib.error.HTTPError as e:
+                  res=e
+              with res:
+                  return res.code, res.headers, res.read()
+          checks=[]
+          def check(label, ok, status):
+              checks.append(ok)
+              print(f'{label}: HTTP {status} | {"PASS" if ok else "FAIL"}', flush=True)
+          def denied(status, headers):
+              return status in (401,403) or (status in (301,302,303,307,308) and headers.get('Location','').startswith('https://delicate-silence-620b.cloudflareaccess.com/'))
+          status,h,b=request('/')
+          check('public root',status==200 and b'Codex Prime' in b,status)
+          status,h,b=request('/api/outils',headers={'Origin':'https://scap-mehdi.github.io'})
+          try:
+              rows=json.loads(b)
+              valid=isinstance(rows,list) and len(rows)==68 and len({r['id'] for r in rows})==68
+          except Exception:
+              valid=False
+          check('public API: 68 distinct records',status==200 and valid,status)
+          check('allowed CORS origin',h.get('Access-Control-Allow-Origin')=='https://scap-mehdi.github.io',status)
+          status,h,b=request('/api/outils',headers={'Origin':'https://example.invalid'})
+          check('untrusted CORS origin',status==200 and not h.get('Access-Control-Allow-Origin'),status)
+          for path in ['/edition','/edition/','/edition/client.js','/edition/api/outils']:
+              status,h,b=request(path)
+              check('anonymous '+path,denied(status,h),status)
+          status,h,b=request('/edition/api/outils/1','PATCH',{'Origin':base,'Content-Type':'application/json'},b'{}')
+          check('anonymous PATCH',denied(status,h),status)
+          status,h,b=request('/edition/api/outils',headers={'Cf-Access-Jwt-Assertion':'invalid.jwt.token'})
+          check('forged JWT',denied(status,h),status)
+          status,h,b=request('/api/outils/1','PATCH',{'Content-Type':'application/json'},b'{}')
+          check('public write route absent',status in (404,405),status)
+          print(f'{sum(checks)}/{len(checks)} passed')
+          assert all(checks), 'Live security checks failed'
+          PY
