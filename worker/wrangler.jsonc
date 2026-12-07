@@ -12,7 +12,7 @@
     {
       "binding": "DB",
       "database_name": "codex-prime-atelier",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "75c3764e-c7bc-4775-acd7-9b007c57739d",
       "migrations_dir": "migrations"
     }
   ]
